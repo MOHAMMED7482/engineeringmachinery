@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>الجهد الآلي اليومي — العتبة العلوية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --ink:#0C1E2E;          /* deep slate ink */
+  --ink-2:#13314A;        /* secondary slate */
+  --panel:#FFFFFF;
+  --bg:#EEF2F6;           /* cool page bg */
+  --line:#D6E0EA;
+  --muted:#5E7488;
+  --amber:#E0A21A;        /* signature accent */
+  --amber-dark:#B97F0B;
+  --teal:#0E7C7B;
+  --green:#1E8E5A;
+  --red:#C0392B;
+  --shadow:0 6px 24px rgba(12,30,46,.10);
+  --shadow-sm:0 2px 8px rgba(12,30,46,.07);
+  --r:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:'IBM Plex Sans Arabic',sans-serif;
+  background:var(--bg);color:var(--ink);
+  line-height:1.55;font-size:16px;
+  -webkit-font-smoothing:antialiased;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.app{max-width:520px;margin:0 auto;min-height:100vh;background:var(--bg);position:relative;}
+
+/* ===== top bar ===== */
+.topbar{
+  background:linear-gradient(135deg,var(--ink) 0%,var(--ink-2) 100%);
+  color:#fff;padding:18px 20px 16px;position:sticky;top:0;z-index:20;
+  box-shadow:0 4px 18px rgba(12,30,46,.18);
+}
+.topbar .brand{display:flex;align-items:center;gap:11px;}
+.topbar .mark{
+  width:38px;height:38px;border-radius:10px;flex:none;
+  background:var(--amber);display:grid;place-items:center;
+  font-family:'IBM Plex Sans Arabic';font-weight:700;color:var(--ink);font-size:19px;
+  box-shadow:0 2px 10px rgba(224,162,26,.4);
+}
+.topbar h1{font-family:'IBM Plex Sans Arabic';font-size:17px;margin:0;font-weight:600;letter-spacing:.2px;}
+.topbar .sub{font-size:12px;color:#A9C0D4;margin-top:1px;font-weight:300;}
+
+/* ===== stepper ===== */
+.stepper{display:flex;gap:6px;padding:14px 20px 0;}
+.stepper .seg{flex:1;height:4px;border-radius:3px;background:var(--line);transition:.35s;}
+.stepper .seg.on{background:var(--amber);}
+.stepper .seg.done{background:var(--teal);}
+
+.screen{padding:18px 20px 190px;animation:rise .4s cubic-bezier(.2,.7,.3,1);}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hidden{display:none!important;}
+
+.eyebrow{font-size:12px;font-weight:600;color:var(--amber-dark);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px;}
+.h2{font-family:'IBM Plex Sans Arabic';font-size:22px;font-weight:600;margin:0 0 4px;}
+.lead{color:var(--muted);font-size:14px;margin:0 0 20px;}
+
+/* ===== fields ===== */
+.field{margin-bottom:16px;}
+.field label{display:block;font-size:13.5px;font-weight:600;margin-bottom:7px;color:var(--ink-2);}
+.field label .req{color:var(--amber-dark);}
+.field .hint{font-size:11.5px;color:var(--muted);font-weight:400;margin-right:4px;}
+input,select,textarea{
+  width:100%;padding:14px 15px;border:1.5px solid var(--line);border-radius:13px;
+  font-family:inherit;font-size:16px;background:var(--panel);color:var(--ink);
+  transition:.2s;appearance:none;
+}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235E7488' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:left 15px center;padding-left:38px;}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--amber);box-shadow:0 0 0 4px rgba(224,162,26,.13);}
+textarea{resize:vertical;min-height:74px;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+/* readonly auto field */
+.auto{background:#F0F6F5;border-color:#BFE0DE;color:var(--teal);font-weight:600;}
+.auto-tag{font-size:11px;color:var(--teal);font-weight:600;margin-right:6px;}
+
+/* ===== card (machine summary / db rows) ===== */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow-sm);margin-bottom:13px;}
+.ctx{background:linear-gradient(135deg,#13314A,#0C1E2E);color:#fff;border:none;}
+.ctx .ctx-row{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;padding:3px 0;}
+.ctx .ctx-row span:first-child{color:#9FB8CD;}
+.ctx .ctx-row span:last-child{font-weight:600;}
+.ctx .edit{margin-top:10px;background:rgba(255,255,255,.12);border:none;color:#fff;font-size:12.5px;padding:7px 14px;border-radius:9px;font-family:inherit;font-weight:500;}
+
+/* ===== buttons ===== */
+.btnbar{position:fixed;bottom:64px;left:0;right:0;max-width:520px;margin:0 auto;
+  padding:14px 20px;
+  background:linear-gradient(to top,var(--bg) 70%,rgba(238,242,246,0));z-index:15;display:flex;gap:11px;}
+.btn{flex:1;padding:16px;border-radius:14px;border:none;font-family:'IBM Plex Sans Arabic';font-weight:600;
+  font-size:16px;cursor:pointer;transition:.18s;display:flex;align-items:center;justify-content:center;gap:8px;}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:var(--amber);color:var(--ink);box-shadow:0 5px 16px rgba(224,162,26,.36);}
+.btn-primary:disabled{background:var(--line);color:var(--muted);box-shadow:none;}
+.btn-ghost{flex:.55;background:transparent;border:1.5px solid var(--line);color:var(--ink-2);}
+.btn-dark{background:var(--ink);color:#fff;}
+.btn-teal{background:var(--teal);color:#fff;}
+
+/* ===== toast ===== */
+.toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--ink);color:#fff;padding:13px 22px;border-radius:12px;font-size:14px;font-weight:500;
+  box-shadow:var(--shadow);opacity:0;transition:.3s;z-index:40;display:flex;align-items:center;gap:9px;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.ok{background:var(--green);} .toast.err{background:var(--red);}
+
+/* ===== bottom nav ===== */
+.tabbar{position:fixed;bottom:0;left:0;right:0;max-width:520px;margin:0 auto;background:var(--panel);
+  border-top:1px solid var(--line);display:flex;z-index:18;
+  padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 14px rgba(12,30,46,.06);}
+.tabbar button{flex:1;background:none;border:none;padding:10px 0 9px;font-family:inherit;color:var(--muted);
+  font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;}
+.tabbar button.on{color:var(--amber-dark);}
+.tabbar .ic{width:23px;height:23px;}
+
+/* ===== database / dashboard ===== */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:18px;}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 15px;box-shadow:var(--shadow-sm);position:relative;overflow:hidden;}
+.kpi::before{content:"";position:absolute;top:0;right:0;width:4px;height:100%;background:var(--amber);}
+.kpi.t::before{background:var(--teal);} .kpi.g::before{background:var(--green);} .kpi.d::before{background:var(--ink);}
+.kpi .v{font-family:'IBM Plex Sans Arabic';font-size:25px;font-weight:700;line-height:1;}
+.kpi .l{font-size:11.5px;color:var(--muted);margin-top:5px;font-weight:500;}
+
+.filters{display:flex;gap:9px;margin-bottom:15px;}
+.filters select{padding:10px 13px;font-size:13.5px;border-radius:11px;}
+
+.rec{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 15px;margin-bottom:10px;box-shadow:var(--shadow-sm);}
+.rec .top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+.rec .mt{font-weight:700;font-size:15px;}
+.rec .mn{font-size:12px;color:var(--muted);font-weight:500;}
+.rec .date{font-size:11.5px;color:var(--amber-dark);font-weight:600;background:#FCF3DC;padding:3px 9px;border-radius:7px;white-space:nowrap;}
+.rec .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:8px;}
+.rec .cell{background:var(--bg);border-radius:9px;padding:7px 9px;}
+.rec .cell .cl{font-size:10px;color:var(--muted);font-weight:500;}
+.rec .cell .cv{font-size:13.5px;font-weight:700;margin-top:1px;}
+.rec .meta{font-size:11.5px;color:var(--muted);margin-top:9px;display:flex;flex-wrap:wrap;gap:4px 12px;}
+.rec .del{background:none;border:none;color:var(--red);font-size:12px;font-weight:600;font-family:inherit;padding:4px 0 0;cursor:pointer;}
+
+.empty{text-align:center;padding:50px 24px;color:var(--muted);}
+.empty .big{font-size:46px;margin-bottom:10px;opacity:.5;}
+.empty h3{font-family:'IBM Plex Sans Arabic';color:var(--ink-2);margin:0 0 6px;font-size:18px;}
+.empty p{font-size:13.5px;margin:0;}
+
+.barlist{margin-top:6px;}
+.barrow{margin-bottom:11px;}
+.barrow .bl{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;}
+.barrow .bl b{font-weight:700;}
+.bartrack{height:9px;background:var(--bg);border-radius:6px;overflow:hidden;}
+.barfill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--teal),#16A6A4);transition:.5s;}
+
+.section-t{font-family:'IBM Plex Sans Arabic';font-size:16px;font-weight:600;margin:22px 0 12px;display:flex;align-items:center;gap:8px;}
+.section-t::before{content:"";width:4px;height:18px;background:var(--amber);border-radius:3px;}
+
+/* divider with label */
+.dl{display:flex;align-items:center;gap:12px;margin:22px 0 16px;}
+.dl::before,.dl::after{content:"";flex:1;height:1px;background:var(--line);}
+.dl span{font-size:12px;font-weight:600;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ LOGIN ============ -->
+  <section id="loginScreen" style="min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:30px 24px;">
+    <div style="text-align:center;margin-bottom:30px;">
+      <div style="width:72px;height:72px;border-radius:20px;background:var(--amber);display:grid;place-items:center;margin:0 auto 16px;font-weight:700;color:var(--ink);font-size:34px;box-shadow:0 8px 24px rgba(224,162,26,.4);">ع</div>
+      <h1 style="font-size:21px;margin:0 0 4px;color:var(--ink);">الجهد الآلي اليومي</h1>
+      <p style="font-size:13px;color:var(--muted);margin:0;">العتبة العلوية المقدسة — شعبة المشاريع</p>
+    </div>
+    <div class="card" style="padding:22px;">
+      <div class="field">
+        <label>اسم المستخدم</label>
+        <input id="loginUser" autocomplete="username" placeholder="اسم المستخدم">
+      </div>
+      <div class="field" style="margin-bottom:8px;">
+        <label>الرمز</label>
+        <input id="loginPass" type="password" autocomplete="current-password" placeholder="الرمز">
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:14px;" id="loginBtn" onclick="doLogin()">دخول</button>
+      <p id="loginErr" style="color:var(--red);font-size:13px;text-align:center;margin:12px 0 0;min-height:18px;font-weight:600;"></p>
+    </div>
+    <p style="text-align:center;font-size:11.5px;color:var(--muted);margin-top:20px;">بياناتك محفوظة مركزياً وآمنة</p>
+  </section>
+
+  <!-- ============ MAIN APP (hidden until login) ============ -->
+  <div id="mainApp" class="hidden">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="mark">ع</div>
+      <div>
+        <h1>الجهد الآلي اليومي</h1>
+        <div class="sub">العتبة العلوية المقدسة — شعبة المشاريع</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- progress stepper (only on entry flow) -->
+  <div class="stepper" id="stepper">
+    <div class="seg" id="seg1"></div>
+    <div class="seg" id="seg2"></div>
+  </div>
+
+  <!-- ============ SCREEN 1: context ============ -->
+  <section class="screen" id="screenContext">
+    <div class="eyebrow">الخطوة ١ من ٢</div>
+    <h2 class="h2">بيانات اليوم</h2>
+    <p class="lead">حدّد المشروع والمهندس والتاريخ قبل تسجيل الآليات.</p>
+
+    <div class="field">
+      <label>المشروع <span class="req">*</span></label>
+      <select id="ctxProject"><option value="">— اختر المشروع —</option></select>
+    </div>
+    <div class="field">
+      <label>اسم مهندس الموقع <span class="req">*</span></label>
+      <input id="ctxEngineer" placeholder="اكتب اسمك" autocomplete="name">
+    </div>
+    <div class="field">
+      <label>التاريخ <span class="req">*</span></label>
+      <input id="ctxDate" type="date">
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 2: machine form ============ -->
+  <section class="screen hidden" id="screenMachine">
+    <div class="card ctx">
+      <div class="ctx-row"><span>المشروع</span><span id="sumProject">—</span></div>
+      <div class="ctx-row"><span>المهندس</span><span id="sumEngineer">—</span></div>
+      <div class="ctx-row"><span>التاريخ</span><span id="sumDate">—</span></div>
+      <button class="edit" onclick="goTo(1)">تعديل</button>
+    </div>
+
+    <div class="eyebrow" style="margin-top:18px;">الخطوة ٢ من ٢</div>
+    <h2 class="h2">تفاصيل الآلية</h2>
+    <p class="lead">سجّل آلية واحدة، ثم احفظها وأضف غيرها — كلها بنفس اليوم.</p>
+
+    <div class="field">
+      <label>الآلية <span class="req">*</span> <span class="hint">اختر من السجل</span></label>
+      <select id="mNumber"><option value="">— اختر الآلية —</option></select>
+    </div>
+    <div class="field">
+      <label>اسم السائق <span class="req">*</span></label>
+      <input id="mDriver" placeholder="اسم السائق / المشغّل">
+    </div>
+    <div class="row2">
+      <div class="field"><label>ساعة البدء <span class="req">*</span></label><input id="mStart" type="time"></div>
+      <div class="field"><label>ساعة الانتهاء <span class="req">*</span></label><input id="mEnd" type="time"></div>
+    </div>
+    <div class="field auto" style="display:flex;justify-content:space-between;align-items:center;padding:13px 15px;border-radius:13px;">
+      <span style="font-size:13.5px;color:var(--teal);font-weight:600;">ساعات التشغيل (تلقائي)</span>
+      <span id="mOpHours" style="font-family:'IBM Plex Sans Arabic';font-size:20px;font-weight:700;color:var(--teal);">0.00</span>
+    </div>
+    <div class="row2" style="margin-top:16px;">
+      <div class="field"><label>ساعات التوقف</label><input id="mDown" type="number" inputmode="decimal" placeholder="0"></div>
+      <div class="field"><label>سبب التوقف</label>
+        <select id="mReason"><option value="">—</option></select>
+      </div>
+    </div>
+    <div class="field">
+      <label>اسم الفقرة <span class="req">*</span></label>
+      <select id="mPhase"><option value="">— اختر الفقرة —</option></select>
+    </div>
+    <div class="field">
+      <label>العمل المنجز <span class="req">*</span> <span class="hint">(ماذا كان عمل الآلية؟)</span></label>
+      <textarea id="mWork" placeholder="مثال: حفر أساسات المبنى بعمق ٣ م / نقل ركام / رفع قوالب خرسانية"></textarea>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 3: database ============ -->
+  <section class="screen hidden" id="screenDB">
+    <div class="eyebrow">قاعدة البيانات</div>
+    <h2 class="h2">السجلات التراكمية</h2>
+    <p class="lead">كل ما أُدخل، مُجمَّعاً حسب التاريخ. صدّره Excel متى شئت.</p>
+
+    <div class="kpis">
+      <div class="kpi"><div class="v" id="kRecords">0</div><div class="l">إجمالي السجلات</div></div>
+      <div class="kpi t"><div class="v" id="kHours">0</div><div class="l">إجمالي ساعات التشغيل</div></div>
+      <div class="kpi g"><div class="v" id="kMachines">0</div><div class="l">آليات مختلفة عملت</div></div>
+      <div class="kpi d"><div class="v" id="kDays">0</div><div class="l">أيام الإدخال</div></div>
+    </div>
+
+    <div class="filters">
+      <select id="fProject"><option value="">كل المشاريع</option></select>
+      <select id="fMonth"><option value="">كل الأشهر</option></select>
+    </div>
+
+    <div class="section-t">ساعات التشغيل حسب الآلية</div>
+    <div class="barlist" id="barlist"></div>
+
+    <div class="section-t">السجلات</div>
+    <div id="recList"></div>
+  </section>
+
+  <!-- action bar (entry flow) -->
+  <div class="btnbar" id="entryBar">
+    <button class="btn btn-ghost hidden" id="backBtn" onclick="goTo(1)">رجوع</button>
+    <button class="btn btn-primary" id="nextBtn" onclick="next()">متابعة</button>
+  </div>
+
+  <!-- bottom tab nav -->
+  <div class="tabbar hidden" id="tabbar">
+    <button id="tabEntry" class="on" onclick="showTab('entry')">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+      إدخال
+    </button>
+    <button id="tabDB" onclick="showTab('db')">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M9 9v11" stroke-linecap="round"/></svg>
+      البيانات
+    </button>
+    <button id="tabExport" onclick="exportExcel()">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      تصدير Excel
+    </button>
+  </div>
+
+  </div><!-- /mainApp -->
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════════════════
+   ⬇⬇⬇  ضع رابط الخادم هنا  ⬇⬇⬇
+   استبدل النص بين علامتي التنصيص برابط Google Apps Script
+   (الرابط الذي ينتهي بـ /exec). مثال:
+   const SERVER_URL = "https://script.google.com/macros/s/AKfycbxPjJKCn_TZAmf6GCyn4SlnTeU9prDOZPIcJBSCK14unFGAvw8YhtQVbbKlRkHmagjX/exec";
+   ════════════════════════════════════════════════════════════════ */
+const SERVER_URL = "https://script.google.com/macros/s/AKfycbxPjJKCn_TZAmf6GCyn4SlnTeU9prDOZPIcJBSCK14unFGAvw8YhtQVbbKlRkHmagjX/exec";
+/* ════════════════════════════════════════════════════════════════ */
+
+// ====== reference data ======
+const PROJECTS=["جامعة القسيم","النقطة (1)","مجمع الكرار الخدمي","مستشفى العفاف النسوي","مجمع قنبر التربوي (2)","النقطة (2)","معمل تعبئة المياه","معمل الثلج","جملون الايواء","كراج النجف الكبير","نفق الشيخ الطوسي","نفق شارع الرسول","بناية تبريد الحرم","خزان ماء العتبة","صحيات رقم (1)","صحيات رقم (2)","مجمع قنبر السكني (2)","كراج السدير"];
+const PHASES=["اعمال ترابية","اعمال فرش السبيس","اعمال الهيكل الخرسانة","الهيكل الحديد","اعمال البناء القواطع","اعمال اللبخ","اعمال تطبيق الأرضية","اعمال تسطيح","اعمال السيراميك للصحيات","اعمال الأبواب","اعمال الاند سكيب","اعمال الازارة","اعمال الالمنيوم","اعمال الصبغ","اعمال الواجهة","اعمال الكهرباء","اعمال التبريد","اعمال الفتنكات","اعمال الماء والمجاري"];
+const REASONS=["لا يوجد توقف","عطل ميكانيكي","نقص وقود","انتظار","صيانة دورية","ظروف جوية","أخرى"];
+// machine registry: [type, number]
+const MACHINES=[["رافعة شوكية", "هندسية 135"], ["بنكو حمل دبل قماره", "20851 حكومي"], ["حفارة JCB", "هندسية 176"], ["عربة سايلو سمنت", "عربة سايلو سمنت (بلا رقم 1)"], ["راس تريلة + عربة فلات", "433 حرم"], ["راس تريلة + عربة فلات", "430 حرم"], ["عربة سايلو سمنت", "عربة سايلو سمنت (بلا رقم 2)"], ["عربة سايلو سمنت", "عربة سايلو سمنت (بلا رقم 3)"], ["عربه صهريج ماء", "3"], ["عربة فلات", "18"], ["عربه براد", "عربه براد (بلا رقم 1)"], ["عربه اسكندريه جناب", "17"], ["عربه فلات", "11"], ["شفل حجم 80", "هندسية 205"], ["رافعة شوكية جب", "236 هندسية"], ["قلاب نساف", "10"], ["حفارة", "هندسية 128"], ["حمل 5طن", "هندسية 154"], ["قلاب عكرب", "20508 /حكومي"], ["قلاب عكرب", "20511 /حكومي"], ["قلاب عكرب", "هندسية 146"], ["قلاب عكرب", "هندسية 203"], ["راس تريلة", "440 حرم"], ["شفل", "هندسية 226"], ["شفل كبير حجم 80", "هندسية 149"], ["راس تريلة", "187/ هندسية"], ["قلاب مان", "هندسية 170"], ["براد سكس", "180/ هندسية"], ["براد سكس", "181/هندسية"], ["رأس تريلة+عربة", "22K 16643"], ["قلاب اكتروز", "188001/ اربيل"], ["قلاب اكتروز", "188105/ اربيل"], ["قلاب اكتروز", "188213/ اربيل"], ["رافعة شوكيه", "217/هندسية"], ["رافعة شوكية", "218/هندسية"], ["مرسيدس اكتروز + عربة 4 محاور", "22G22229"], ["مرسيدس اكتروز + عربة 4 محاور", "22G22238"], ["مرسيدس اكتروز + عربة 4 محاور", "22G22439"], ["قلاب اكتروز", "96670 حكومي"], ["قلاب اكتروز", "99261 حكومي"], ["قلاب اكتروز", "99268 حكومي"], ["قلاب اكتروز", "99450 حكومي"], ["قلاب اكتروز", "99729 حكومي"], ["قلاب اكتروز", "99749 حكومي"], ["راس تريلة", "هندسية 159"], ["راس تريلة", "هندسية 161"], ["راس تريلة", "هندسية 162"], ["قلاب اكتروز", "96313 حكومي"], ["عربة تنكر ماء", "1"], ["عربة براد", "4"], ["عربة فلات", "5"], ["عربه اسكندريه فلات", "16"], ["عربة لوليدر", "15"], ["حادلة ستيل", "هندسية 151"], ["حادلة مطاطية", "هندسية 150"], ["حفارة", "هندسية 173"], ["حفارة", "هندسية 174"], ["حفارة نقار زاكزيس", "هندسية 212"], ["سايلو سمنت", "21j 11519"], ["حادلة مطاطية", "هندسية 152"], ["حادلة مطاطية", "هندسية 153"], ["بلدوزر", "هندسية 185"], ["بلدوزر", "127 هندسية"], ["شفل حجم90", "هندسية 204"], ["كريدر كتر/قديم", "هندسية 166"], ["كريدر", "هندسية 189"], ["راس تريلة", "127474/اربيل"], ["راس تريلة", "193187/اربيل"], ["حفارة", "هندسية 175"], ["حفارة", "هندسية 115"], ["حفارة", "هندسية 129"], ["حفارة", "هندسية 130"], ["حفارة", "198 هندسية"], ["حفارة 220", "21393 أربيل"], ["حفارة 330", "هندسية 200"], ["حفارة صغيرة", "هندسية 233"], ["جاك 2 طن تك قمارة", "69555 حكومي"], ["رافعة نوع JCB", "92 هندسية"], ["رافعة شوكية JCB", "هندسية 223"], ["كرين سنكل خلفي", "204651 اربيل"], ["شفل بوبكات", "هندسية 4"], ["كرين 90", "7966 سليمانية"], ["كرين 25 طن", "هندسية 250"], ["بيك اب هايلوكس دبل قمارة", "65600/حكومي"], ["حفارة تاير", "177/ هندسية"], ["رافعة jcp", "هندسية 94"], ["رافعة باسكت", "101 هندسية"], ["رافعة jcp", "136 هندسية"], ["سايلو سمنت", "21L 10049"], ["قلاب عكرب", "20509 /حكومي"], ["قلاب عكرب", "20510 /حكومي"], ["شفل حجم 40", "هندسية 88"], ["بيكب حمل", "237 هندسية"], ["كرين 50 طن", "40183/حكومي"], ["عربه صهريج ماء", "2"], ["رافعة شوكية جب", "هندسية 93"], ["عربة براد", "6"], ["عربة فلات", "19"], ["راس تريلة", "157 هندسية"], ["كرين انقاذ", "هندسية 156"], ["راس تريلة", "هندسية 164"], ["راس تريلة", "هندسية 165"], ["شفل حجم 70", "186/ هندسية"], ["شفل حجم 97", "8067 اربيل"], ["شفل حجم90", "3176 اربيل"], ["بلدوزر", "هندسية 148"], ["شفل حجم 40", "178/ هندسية"], ["شفل حجم 97", "هندسية 97"], ["بنكو حمل دبل قماره", "20760/حكومي"], ["بنكو حمل دبل قماره", "20761 /حكومي"], ["بنكو حمل تك قماره", "20762/حكومي"], ["بنكو حمل دبل قماره", "20847/حكومي"], ["بنكو حمل دبل قماره", "20852/حكومي"], ["لولدر 2 LPL", "14"], ["قلاب مان", "145 هندسية"], ["راس تريلة", "128066/ اربيل"], ["قلاب اكتروز", "99795 حكومي"], ["قلاب اكتروز", "147 هندسية"], ["قلاب اكتروز", "184/ هندسية"], ["رأس تريلة+عربة", "186547 /اربيل"], ["رأس تريلة+عربة", "186549 /اربيل"], ["رأس تريلة+عربة", "186562 /اربيل"], ["رأس تريلة+عربة", "186569/اربيل"], ["رأس تريلة+عربة", "186579 /اربيل"], ["قلاب اكتروز", "188156/ اربيل"], ["قلاب اكتروز", "188339 /اربيل"], ["كرين سطحية", "188471/اربيل"], ["اتيكو مسرح", "204026 اربيل"], ["اتيكو مسرح", "204073 اربيل"], ["اتيكو مسرح", "204117 اربيل"], ["اتيكو مسرح", "204296 اربيل"], ["اتيكو مسرح", "204383 اربيل"], ["اتيكو مسرح", "206626 اربيل"], ["مرسيدس اكتروز + عربة 4 محاور", "22G22199"], ["مرسيدس اكتروز + عربة 4 محاور", "22H21027"], ["مرسيدس اكتروز + عربة 4 محاور", "22H21046"], ["مرسيدس اكتروز + عربة 4 محاور", "22H21313"], ["مرسيدس اكتروز + عربة 4 محاور", "22H21345"], ["مرسيدس اكتروز + عربة 4 محاور", "22H21432"], ["مرسيدس اكتروز + عربة 4 محاور", "22H29598"], ["رأس تريلة+عربة", "22k16515"], ["رأس تريلة+عربة", "22k16528"], ["رأس تريلة+عربة", "186969 أربيل"], ["رأس تريلة+عربة", "22k16710"], ["قلاب اكتروز", "75172 حكومي"], ["قلاب اكتروز", "96628 حكومي"], ["قلاب اكتروز", "99683 حكومي"], ["قلاب اكتروز", "99784 حكومي"], ["راس تريلة", "هندسية 158"], ["راس تريلة", "هندسية 160"], ["راس تريلة", "431 حرم"], ["راس تريلة", "186529 أربيل"], ["كنتر حمل 4طن", "13829/حكومي"], ["كنتر حمل 4طن", "13831/حكومي"], ["كنتر حمل 4طن", "29099حكومي"], ["بيك اب دبل قمارة", "هندسية 171"], ["حمل 4طن", "46006/حكومي"], ["رافعة باسكت", "92075 بصرة"], ["بيك اب نيفارا دبل قمارة", "86322/حكومي"], ["حمل قلاب 2طن", "20806/حكومي"], ["حمل قلاب 2طن", "20807/حكومي"], ["حمل قلاب 2طن", "20809/حكومي"], ["حمل قلاب 2طن", "20810/حكومي"], ["رافعة شوكية 5 طن", "هندسية 167"], ["رافعة شوكية 8 طن", "هندسية 168"], ["رافعه شوكية 5طن", "هندسية 169"], ["كرين حجم 3 طن/حرامي", "20377ب حكومي"], ["كرين 7طن", "76581 بغداد"], ["كرين حجم 7 طن", "8844/اربيل"], ["كرين 7طن", "9744/ اربيل"], ["حمل 7 طن", "20378/ حكومي"], ["حمل 7 طن", "29645 حكومي"], ["حمل 13طن", "33337/حكومي"], ["حمل 5طن", "54301/حكومي"], ["حمل 7 طن", "54302/حكومي"], ["حمل 5طن", "54305/حكومي"], ["حمل 5طن", "54306/حكومي"], ["حمل 5طن", "54307/حكومي"], ["حمل 10طن", "90422 حكومي"]];
+
+let ctx={project:"",engineer:"",date:""};
+
+// ====== init ======
+function fill(sel,arr,ph){const e=document.getElementById(sel);arr.forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;e.appendChild(o);});}
+fill('ctxProject',PROJECTS);fill('mPhase',PHASES);fill('mReason',REASONS);fill('fProject',PROJECTS);
+MACHINES.forEach(m=>{const o=document.createElement('option');o.value=m[1];o.textContent=m[0]+"  —  "+m[1];document.getElementById('mNumber').appendChild(o);});
+document.getElementById('ctxDate').value=new Date().toISOString().slice(0,10);
+
+// machine selection -> remember type (no separate field)
+let selType="";
+document.getElementById('mNumber').addEventListener('change',e=>{
+  const m=MACHINES.find(x=>x[1]===e.target.value);
+  selType=m?m[0]:"";
+});
+// auto op hours from time difference
+['mStart','mEnd'].forEach(id=>document.getElementById(id).addEventListener('input',calcOp));
+function timeDiff(s,e){
+  if(!s||!e)return null;
+  const[sh,sm]=s.split(':').map(Number);
+  const[eh,em]=e.split(':').map(Number);
+  let diff=(eh*60+em)-(sh*60+sm);
+  return diff; // minutes; may be negative if invalid
+}
+function fmtHM(mins){
+  const h=Math.floor(mins/60),m=Math.round(mins%60);
+  if(h&&m)return`${h} س ${m} د`;
+  if(h)return`${h} س`;
+  return`${m} د`;
+}
+function calcOp(){
+  const d=timeDiff(document.getElementById('mStart').value,document.getElementById('mEnd').value);
+  const el=document.getElementById('mOpHours');
+  if(d===null){el.textContent='0 س';el.style.color='var(--teal)';return;}
+  if(d<=0){el.textContent='خطأ';el.style.color='var(--red)';return;}
+  el.style.color='var(--teal)';
+  el.textContent=fmtHM(d);
+}
+
+// ====== navigation ======
+let step=1;
+function goTo(s){
+  step=s;
+  document.getElementById('screenContext').classList.toggle('hidden',s!==1);
+  document.getElementById('screenMachine').classList.toggle('hidden',s!==2);
+  document.getElementById('seg1').className='seg '+(s>1?'done':'on');
+  document.getElementById('seg2').className='seg '+(s===2?'on':'');
+  document.getElementById('backBtn').classList.toggle('hidden',s!==2);
+  document.getElementById('nextBtn').textContent=s===1?'متابعة':'حفظ الآلية';
+  window.scrollTo(0,0);
+}
+function next(){ step===1?saveCtx():saveMachine(); }
+
+function saveCtx(){
+  const p=document.getElementById('ctxProject').value;
+  const e=document.getElementById('ctxEngineer').value.trim();
+  const d=document.getElementById('ctxDate').value;
+  if(!p||!e||!d){toast('أكمل المشروع والمهندس والتاريخ','err');return;}
+  ctx={project:p,engineer:e,date:d};
+  document.getElementById('sumProject').textContent=p;
+  document.getElementById('sumEngineer').textContent=e;
+  document.getElementById('sumDate').textContent=fmtDate(d);
+  goTo(2);
+}
+
+async function saveMachine(){
+  const num=document.getElementById('mNumber').value;
+  const driver=document.getElementById('mDriver').value.trim();
+  const start=document.getElementById('mStart').value;
+  const end=document.getElementById('mEnd').value;
+  const down=document.getElementById('mDown').value;
+  const reason=document.getElementById('mReason').value;
+  const phase=document.getElementById('mPhase').value;
+  const work=document.getElementById('mWork').value.trim();
+
+  // (3) all fields required
+  if(!num){toast('اختر الآلية','err');return;}
+  if(!driver){toast('اكتب اسم السائق','err');return;}
+  if(!start){toast('حدّد ساعة البدء','err');return;}
+  if(!end){toast('حدّد ساعة الانتهاء','err');return;}
+  // (5) reject invalid time order
+  const diff=timeDiff(start,end);
+  if(diff===null||diff<=0){toast('ساعة الانتهاء يجب أن تكون بعد ساعة البدء','err');
+    document.getElementById('mEnd').focus();return;}
+  if(!phase){toast('اختر اسم الفقرة','err');return;}
+  if(!work){toast('اكتب العمل المنجز','err');return;}
+
+  const op=diff/60; // (4) hours from time difference
+  const rec={
+    id:Date.now()+''+Math.floor(Math.random()*999),
+    project:ctx.project,engineer:ctx.engineer,date:ctx.date,
+    type:selType,number:num,driver:driver,
+    start:start,end:end,opHours:op,opMins:diff,
+    down:down||0,reason:reason,phase:phase,work:work
+  };
+  const btn=document.getElementById('nextBtn');
+  btn.textContent='جارٍ الحفظ...';btn.disabled=true;
+  try{
+    const res=await api({action:'add',record:rec});
+    if(!res.ok){toast(res.error||'تعذّر الحفظ','err');btn.textContent='حفظ الآلية';btn.disabled=false;return;}
+    toast('تم حفظ الآلية ✓','ok');
+    clearMachine();selType="";
+  }catch(e){
+    toast('تعذّر الاتصال بالخادم','err');
+  }
+  btn.textContent='حفظ الآلية';btn.disabled=false;
+  window.scrollTo(0,0);
+}
+
+function clearMachine(){
+  ['mNumber','mDriver','mStart','mEnd','mDown','mReason','mPhase','mWork'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('mOpHours').textContent='0 س';
+  document.getElementById('mOpHours').style.color='var(--teal)';
+}
+
+// ====== tabs ======
+async function showTab(t){
+  const entry=t==='entry';
+  document.getElementById('screenContext').classList.toggle('hidden',!entry||step!==1);
+  document.getElementById('screenMachine').classList.toggle('hidden',!entry||step!==2);
+  document.getElementById('screenDB').classList.toggle('hidden',entry);
+  document.getElementById('stepper').classList.toggle('hidden',!entry);
+  document.getElementById('entryBar').classList.toggle('hidden',!entry);
+  document.getElementById('tabEntry').classList.toggle('on',entry);
+  document.getElementById('tabDB').classList.toggle('on',!entry);
+  if(!entry){await loadRecords();renderDB();}
+  window.scrollTo(0,0);
+}
+
+// load all records from server (admin only)
+async function loadRecords(){
+  try{
+    const res=await api({action:'list'});
+    if(res.ok){records=res.data||[];}
+    else{toast(res.error||'تعذّر جلب البيانات','err');}
+  }catch(e){toast('تعذّر الاتصال بالخادم','err');}
+}
+
+// ====== database render ======
+function renderDB(){
+  const fp=document.getElementById('fProject').value;
+  const fm=document.getElementById('fMonth').value;
+  let data=records.filter(r=>(!fp||r.project===fp)&&(!fm||String(r.date).slice(0,7)===fm));
+  // month filter options
+  const months=[...new Set(records.map(r=>String(r.date).slice(0,7)))].sort().reverse();
+  const fmEl=document.getElementById('fMonth');const cur=fmEl.value;
+  fmEl.innerHTML='<option value="">كل الأشهر</option>'+months.map(m=>`<option value="${m}" ${m===cur?'selected':''}>${m}</option>`).join('');
+
+  // KPIs
+  document.getElementById('kRecords').textContent=data.length;
+  document.getElementById('kHours').textContent=data.reduce((a,r)=>a+(+r.opHours||0),0).toFixed(1);
+  document.getElementById('kMachines').textContent=new Set(data.map(r=>r.number)).size;
+  document.getElementById('kDays').textContent=new Set(data.map(r=>r.date)).size;
+
+  // bar list by machine
+  const byM={};data.forEach(r=>{byM[r.number]=(byM[r.number]||0)+(+r.opHours||0);});
+  const arr=Object.entries(byM).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const max=arr.length?arr[0][1]:1;
+  document.getElementById('barlist').innerHTML=arr.length?arr.map(([n,h])=>{
+    const t=(MACHINES.find(m=>m[1]===n)||['',''])[0];
+    return `<div class="barrow"><div class="bl"><span>${n} <span style="color:var(--muted)">${t}</span></span><b>${h.toFixed(1)} س</b></div><div class="bartrack"><div class="barfill" style="width:${max?(h/max*100):0}%"></div></div></div>`;
+  }).join(''):'<p style="color:var(--muted);font-size:13px;text-align:center;padding:14px;">لا توجد بيانات بعد</p>';
+
+  // records
+  const rl=document.getElementById('recList');
+  if(!data.length){rl.innerHTML='<div class="empty"><div class="big">▤</div><h3>لا سجلات بعد</h3><p>ابدأ بإدخال أول آلية من تبويب «إدخال».</p></div>';return;}
+  rl.innerHTML=data.slice().reverse().map(r=>`
+    <div class="rec">
+      <div class="top">
+        <div><div class="mt">${r.type||'—'}</div><div class="mn">${r.number}</div></div>
+        <div class="date">${fmtDate(r.date)}</div>
+      </div>
+      <div class="grid">
+        <div class="cell"><div class="cl">تشغيل</div><div class="cv">${r.opMins!=null?fmtHM(r.opMins):(+r.opHours).toFixed(1)+' س'}</div></div>
+        <div class="cell"><div class="cl">توقف</div><div class="cv">${(+r.down||0)} س</div></div>
+        <div class="cell"><div class="cl">التوقيت</div><div class="cv" style="font-size:12px">${r.start}–${r.end}</div></div>
+      </div>
+      <div class="meta">
+        <span>📍 ${r.project}</span>
+        ${r.phase?`<span>🔧 ${r.phase}</span>`:''}
+        ${r.driver?`<span>👤 ${r.driver}</span>`:''}
+        ${r.reason&&r.reason!=='لا يوجد توقف'?`<span>⚠ ${r.reason}</span>`:''}
+        <span>🛠 ${r.engineer}</span>
+      </div>
+      <button class="del" onclick="delRec('${r.id}')">حذف السجل</button>
+    </div>`).join('');
+}
+document.getElementById('fProject').addEventListener('change',renderDB);
+document.getElementById('fMonth').addEventListener('change',renderDB);
+
+async function delRec(id){
+  if(!confirm('حذف هذا السجل نهائياً؟'))return;
+  try{
+    const res=await api({action:'delete',id:id});
+    if(res.ok){await loadRecords();renderDB();toast('حُذف السجل','ok');}
+    else{toast(res.error||'تعذّر الحذف','err');}
+  }catch(e){toast('تعذّر الاتصال بالخادم','err');}
+}
+
+// ====== export ======
+function exportExcel(){
+  if(!records.length){toast('لا توجد بيانات للتصدير','err');return;}
+  const head=["التاريخ","المشروع","مهندس الموقع","نوع الآلية","رقم الآلية","اسم السائق","ساعة البدء","ساعة الانتهاء","ساعات التشغيل (س:د)","ساعات التشغيل (عشري)","ساعات التوقف","سبب التوقف","اسم الفقرة","العمل المنجز"];
+  const rows=records.map(r=>[r.date,r.project,r.engineer,r.type,r.number,r.driver,r.start,r.end,(r.opMins!=null?fmtHM(r.opMins):''),+(+r.opHours).toFixed(2),+r.down||0,r.reason,r.phase,r.work]);
+  const ws=XLSX.utils.aoa_to_sheet([head,...rows]);
+  ws['!cols']=head.map((h,i)=>({wch:[12,18,16,16,14,15,10,10,14,14,11,15,20,24][i]||12}));
+  ws['!views']=[{rightToLeft:true}];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,"الجهد الآلي");
+  XLSX.writeFile(wb,`الجهد_الآلي_${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast('تم تصدير الملف ✓','ok');
+}
+
+// ====== utils ======
+function fmtDate(d){if(!d)return'—';d=String(d).slice(0,10);const[y,m,day]=d.split('-');return day&&m&&y?`${day}/${m}/${y}`:d;}
+let tt;
+function toast(msg,type){const e=document.getElementById('toast');e.textContent=msg;e.className='toast show '+(type||'');clearTimeout(tt);tt=setTimeout(()=>e.className='toast '+(type||''),2200);}
+
+// ====== SERVER CONFIG ======
+// (رابط الخادم مُعرّف في أعلى الملف)
+
+let session=null;   // {user, role, name}
+let records=[];     // loaded from server (admin) or kept for current session
+
+// ====== LOGIN ======
+async function doLogin(){
+  const u=document.getElementById('loginUser').value.trim();
+  const p=document.getElementById('loginPass').value;
+  const err=document.getElementById('loginErr');
+  err.textContent='';
+  if(!u||!p){err.textContent='أدخل اسم المستخدم والرمز';return;}
+  const btn=document.getElementById('loginBtn');
+  btn.textContent='جارٍ الدخول...';btn.disabled=true;
+  try{
+    const res=await api({action:'login',username:u,password:p});
+    if(!res.ok){err.textContent=res.error||'تعذّر الدخول';btn.textContent='دخول';btn.disabled=false;return;}
+    session={user:res.user,role:res.role,name:res.name,username:u,password:p};
+    startApp();
+  }catch(e){
+    err.textContent='تعذّر الاتصال بالخادم. تحقق من الرابط والإنترنت.';
+    btn.textContent='دخول';btn.disabled=false;
+  }
+}
+
+// allow Enter to submit
+document.getElementById('loginPass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+
+// ====== server API ======
+async function api(payload){
+  // attach credentials to every request
+  if(session){payload.username=session.username;payload.password=session.password;}
+  const res=await fetch(SERVER_URL,{
+    method:'POST',
+    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify(payload)
+  });
+  return await res.json();
+}
+
+// ====== start app after login ======
+function startApp(){
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('mainApp').classList.remove('hidden');
+  document.getElementById('tabbar').classList.remove('hidden');
+
+  const IS_ENTRY_ONLY=(session.role!=='admin');
+  if(IS_ENTRY_ONLY){
+    document.getElementById('tabDB').style.display='none';
+    document.getElementById('tabExport').style.display='none';
+    document.getElementById('tabEntry').style.flex='1';
+    addBadge('وضع الإدخال','rgba(255,255,255,.14)','#fff');
+  }else{
+    addBadge('وضع الإدارة','var(--amber)','var(--ink)');
+  }
+  // prefill engineer name from session
+  document.getElementById('ctxEngineer').value=session.name||'';
+  goTo(1);
+}
+function addBadge(text,bg,col){
+  const b=document.createElement('div');b.textContent=text;
+  b.style.cssText=`position:absolute;top:18px;left:20px;background:${bg};color:${col};font-size:11px;font-weight:700;padding:4px 11px;border-radius:8px;`;
+  document.querySelector('.topbar').appendChild(b);
+}
+
+// ====== boot ======
+goTo(1);
+</script>
+</body>
+</html>
